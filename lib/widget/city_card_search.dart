@@ -14,7 +14,6 @@ class CityCardSearch extends StatelessWidget {
   Widget build(BuildContext context) {
     final key = '$name - $state';
 
-    // watch: o card é reconstruído quando os favoritos mudam
     final isFav = context.watch<FavoritesProvider>().isFavorite(key);
 
     return Card(
@@ -28,7 +27,6 @@ class CityCardSearch extends StatelessWidget {
               icon: Icon(isFav ? Icons.star : Icons.star_border),
               color: isFav ? Colors.amber : null,
               onPressed: () {
-                // read: só chama o método, não precisa reconstruir por isso
                 context.read<FavoritesProvider>().toggleFavorite(key);
               },
             ),

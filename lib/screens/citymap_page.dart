@@ -29,8 +29,6 @@ class _CityMapPageState extends State<CityMapPage> {
     super.initState();
     cityLocation = LatLng(widget.city.latitude, widget.city.longitude);
 
-    // Pede a localização do usuário uma única vez, ao abrir a tela.
-    // Quando chegar, aproxima a câmera para aparecerem os dois marcadores.
     futureMyPosition = LocationService().getCurrentPosition().then((position) {
       if (position != null) _showBothMarkers(position);
       return position;
@@ -78,7 +76,6 @@ class _CityMapPageState extends State<CityMapPage> {
     );
   }
 
-  // Distância em km, já formatada (ex.: 1234,5)
   String distanceText(Position myPosition) {
     double distanceInKm = LocationService().distanceInKm(
       myPosition.latitude,
@@ -91,7 +88,6 @@ class _CityMapPageState extends State<CityMapPage> {
   }
 
   Set<Marker> buildMarkers(Position? myPosition) {
-    // A distância só existe se conseguimos a localização do usuário
     final String? distance = myPosition == null
         ? null
         : distanceText(myPosition);
@@ -120,13 +116,11 @@ class _CityMapPageState extends State<CityMapPage> {
     };
   }
 
-  // Ajusta a câmera para o usuário e a cidade aparecerem ao mesmo tempo
   Future<void> _showBothMarkers(Position myPosition) async {
     try {
       final GoogleMapController controller = await _controller.future;
       if (!mounted) return;
 
-      // Muito perto: não precisa ajustar a câmera
       double distanceInKm = LocationService().distanceInKm(
         myPosition.latitude,
         myPosition.longitude,
@@ -147,8 +141,8 @@ class _CityMapPageState extends State<CityMapPage> {
       );
 
       await controller.animateCamera(CameraUpdate.newLatLngBounds(bounds, 100));
-    } catch (_) {
-      // Se não der para ajustar, o mapa continua centralizado na cidade
+    } catch (e) {
+      print('Erro: $e');
     }
   }
 

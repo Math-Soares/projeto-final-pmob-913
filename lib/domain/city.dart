@@ -37,8 +37,6 @@ class City {
     this.longitude = 0,
   });
 
-  // Só dá para mostrar no mapa se a cidade veio com coordenadas
-  // (cidades lidas do SQLite não têm latitude/longitude)
   bool get hasCoordinates => latitude != 0 || longitude != 0;
 
   String get uvTexto {

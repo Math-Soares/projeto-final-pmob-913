@@ -18,7 +18,6 @@ class _CityDetailsPageState extends State<CityDetailsPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       body: SafeArea(
-        // SingleChildScrollView: com o botão novo o conteúdo pode passar da tela
         child: SingleChildScrollView(
           padding: EdgeInsets.all(20),
           child: Column(

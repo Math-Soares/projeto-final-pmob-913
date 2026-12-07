@@ -14,13 +14,10 @@ class FavoritesPage extends StatefulWidget {
 }
 
 class _FavoritesPageState extends State<FavoritesPage> {
-  // Cada item guarda a chave do favorito ("Cidade - UF") e o clima da cidade
   late Future<List<MapEntry<String, City>>> listFavoritesCities;
 
-  // Lista de chaves para a qual o Future acima foi carregado
   List<String>? _loadedKeys;
 
-  // Cidades já buscadas: evita chamar a API de novo quando só um favorito muda
   final Map<String, City> _cache = {};
 
   void _reload() {
@@ -41,8 +38,8 @@ class _FavoritesPageState extends State<FavoritesPage> {
         final name = key.split(' - ').first.trim();
         try {
           city = await CityApi().fetchWeatherData(name);
-        } catch (_) {
-          // ignora cidade com erro e continua as outras
+        } catch (e) {
+          print('Erro: $e');
         }
 
         if (city != null) _cache[key] = city;
@@ -56,7 +53,6 @@ class _FavoritesPageState extends State<FavoritesPage> {
 
   @override
   Widget build(BuildContext context) {
-    // Provider: esta tela é reconstruída sempre que os favoritos mudarem
     final favoritesProvider = context.watch<FavoritesProvider>();
 
     if (!favoritesProvider.loaded) {
@@ -65,7 +61,6 @@ class _FavoritesPageState extends State<FavoritesPage> {
       );
     }
 
-    // Se a lista de favoritos mudou, busca de novo (só o que falta no cache)
     final keys = favoritesProvider.favorites;
     if (!listEquals(keys, _loadedKeys)) {
       _loadedKeys = keys;
@@ -91,8 +86,6 @@ class _FavoritesPageState extends State<FavoritesPage> {
             FutureBuilder(
               future: listFavoritesCities,
               builder: (context, snapshot) {
-                // Só mostra o loading na primeira carga: ao remover um favorito
-                // a lista antiga continua na tela até a nova ficar pronta
                 if (snapshot.connectionState == ConnectionState.waiting &&
                     !snapshot.hasData) {
                   return Center(
@@ -149,8 +142,6 @@ class _FavoritesPageState extends State<FavoritesPage> {
                 );
               },
             ),
-
-            //_adicionarCidadeCard(),
           ],
         ),
       ),
@@ -235,20 +226,6 @@ class _FavoritesPageState extends State<FavoritesPage> {
           ),
         ],
       ),
-    );
-  }
-
-  Widget adicionarCidadeCard() {
-    final colorScheme = Theme.of(context).colorScheme;
-
-    return ElevatedButton(
-      onPressed: () => {},
-      style: ElevatedButton.styleFrom(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        padding: EdgeInsetsGeometry.all(15),
-        foregroundColor: colorScheme.onSurface,
-      ),
-      child: Text('+ Adicionar cidade', style: GoogleFonts.inter()),
     );
   }
 }
