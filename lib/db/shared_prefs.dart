@@ -15,7 +15,7 @@ class SharedPrefs {
 
   Future<void> setOnBoardSeen(bool value) async {
     SharedPreferences prefs = await SharedPreferences.getInstance();
-    prefs.setBool('OnBoardSeen', value);
+    await prefs.setBool('OnBoardSeen', value);
   }
 
   Future<bool> getOnBoardSeen() async {

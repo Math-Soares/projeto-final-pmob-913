@@ -9,7 +9,9 @@ import 'favorites_page.dart';
 import 'home_page.dart';
 
 class MainAux extends StatefulWidget {
-  const MainAux({super.key});
+  final int initialIndex;
+
+  const MainAux({super.key, this.initialIndex = 0});
 
   @override
   State<MainAux> createState() => _MainAuxState();
@@ -18,8 +20,14 @@ class MainAux extends StatefulWidget {
 class _MainAuxState extends State<MainAux> {
   SharedPrefs prefs = SharedPrefs();
 
-  int _selectedIndex = 0;
+  late int _selectedIndex;
   ThemeMode _themeMode = ThemeMode.light;
+
+  @override
+  void initState() {
+    super.initState();
+    _selectedIndex = widget.initialIndex;
+  }
 
   void _onThemeChanged(bool isDark) {
     setState(() {

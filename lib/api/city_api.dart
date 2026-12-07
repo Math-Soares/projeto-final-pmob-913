@@ -38,6 +38,32 @@ class CityApi {
     return coordinates;
   }
 
+  Future<String?> getCityNameByCoordinates(double latitude, double longitude) async {
+    try {
+      final response = await dio.get('https://api.bigdatacloud.net/data/reverse-geocode-client',
+        queryParameters: {
+          'latitude': latitude,
+          'longitude': longitude,
+          'localityLanguage': 'pt',
+        },
+      );
+
+      if (response.statusCode != 200) {
+        return null;
+      }
+
+      final String city = (response.data['city'] ?? '').toString().trim();
+      final String locality = (response.data['locality'] ?? '').toString().trim();
+
+      if (city.isNotEmpty) return city;
+      if (locality.isNotEmpty) return locality;
+      return null;
+    } catch (e) {
+      print('Erro ao buscar cidade pelas coordenadas: $e');
+      return null;
+    }
+  }
+
   Future<City?> fetchWeatherData(
       String cityName, {
         bool favorite = false,
