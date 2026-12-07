@@ -1,4 +1,4 @@
-import java.util.Properties
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
     id("com.android.application")
@@ -7,18 +7,30 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+// Le a MAPS_API_KEY do arquivo .env (raiz do projeto) ou, se nao existir, do android/local.properties.
+fun readKey(file: java.io.File, name: String): String? {
+    if (!file.exists()) return null
+    return file.readLines()
+        .map { it.trim() }
+        .firstOrNull { it.startsWith("$name=") }
+        ?.substringAfter("=")
+        ?.trim()
+        ?.trim('"', '\'')
+}
+
+val mapsApiKey: String =
+    readKey(rootProject.file("../.env"), "MAPS_API_KEY")
+        ?: readKey(rootProject.file("local.properties"), "MAPS_API_KEY")
+        ?: ""
+
 android {
     namespace = "com.example.albedo"
-    compileSdk = flutter.compileSdkVersion
+    compileSdk = maxOf(flutter.compileSdkVersion, 36)
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11
-    }
-
-    kotlinOptions {
-        jvmTarget = JavaVersion.VERSION_11.toString()
     }
 
     defaultConfig {
@@ -30,6 +42,7 @@ android {
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        manifestPlaceholders["MAPS_API_KEY"] = mapsApiKey
     }
 
     buildTypes {
@@ -38,6 +51,12 @@ android {
             // Signing with the debug keys for now, so `flutter run --release` works.
             signingConfig = signingConfigs.getByName("debug")
         }
+    }
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget.set(JvmTarget.JVM_11)
     }
 }
 

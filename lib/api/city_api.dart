@@ -39,10 +39,10 @@ class CityApi {
   }
 
   Future<City?> fetchWeatherData(
-    String cityName, {
-    bool favorite = false,
-    bool isMyLocation = false,
-  }) async {
+      String cityName, {
+        bool favorite = false,
+        bool isMyLocation = false,
+      }) async {
     try {
       final location = await getCoordinatesCity(cityName);
 
@@ -86,6 +86,8 @@ class CityApi {
         'favorite': favorite ? 1 : 0,
         'visibility': ((current['visibility'] as num?) ?? 0) / 1000,
         'isMyLocation': isMyLocation ? 1 : 0,
+        'latitude': location[0]['latitude'],
+        'longitude': location[0]['longitude'],
       });
     } catch (e) {
       print('Erro ao buscar clima de $cityName: $e');

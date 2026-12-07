@@ -1,8 +1,10 @@
 import 'package:albedo/api/city_api.dart';
-import 'package:albedo/db/shared_prefs.dart';
+import 'package:albedo/provider/favorites_provider.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:albedo/domain/city.dart';
+import 'package:provider/provider.dart';
 
 class FavoritesPage extends StatefulWidget {
   const FavoritesPage({super.key});
@@ -12,34 +14,41 @@ class FavoritesPage extends StatefulWidget {
 }
 
 class _FavoritesPageState extends State<FavoritesPage> {
-  late Future<List<City>> listFavoritesCities;
+  // Cada item guarda a chave do favorito ("Cidade - UF") e o clima da cidade
+  late Future<List<MapEntry<String, City>>> listFavoritesCities;
 
-  @override
-  void initState() {
-    super.initState();
-    _load();
+  // Lista de chaves para a qual o Future acima foi carregado
+  List<String>? _loadedKeys;
+
+  // Cidades já buscadas: evita chamar a API de novo quando só um favorito muda
+  final Map<String, City> _cache = {};
+
+  void _reload() {
+    setState(() {
+      listFavoritesCities = _loadFavorites(_loadedKeys ?? []);
+    });
   }
 
-  void _load() {
-      listFavoritesCities = _loadFavorites();
-
-  }
-
-  Future<List<City>> _loadFavorites() async {
-    List<City> favorites = [];
-
-    final keys = await SharedPrefs().getFavorites();
-    if (keys.isEmpty) return [];
+  Future<List<MapEntry<String, City>>> _loadFavorites(
+      List<String> keys,
+      ) async {
+    List<MapEntry<String, City>> favorites = [];
 
     for (var key in keys) {
-      final name = key.split(RegExp(r'[-,]')).first.trim();
-      try {
-        final city = await CityApi().fetchWeatherData(name);
-        if (city != null) favorites.add(city);
-      } catch (_) {
+      City? city = _cache[key];
 
-        // ignora cidade com erro e continua as outras
+      if (city == null) {
+        final name = key.split(' - ').first.trim();
+        try {
+          city = await CityApi().fetchWeatherData(name);
+        } catch (_) {
+          // ignora cidade com erro e continua as outras
+        }
+
+        if (city != null) _cache[key] = city;
       }
+
+      if (city != null) favorites.add(MapEntry(key, city));
     }
 
     return favorites;
@@ -47,6 +56,22 @@ class _FavoritesPageState extends State<FavoritesPage> {
 
   @override
   Widget build(BuildContext context) {
+    // Provider: esta tela é reconstruída sempre que os favoritos mudarem
+    final favoritesProvider = context.watch<FavoritesProvider>();
+
+    if (!favoritesProvider.loaded) {
+      return Scaffold(
+        body: Center(child: CircularProgressIndicator(color: Colors.blue)),
+      );
+    }
+
+    // Se a lista de favoritos mudou, busca de novo (só o que falta no cache)
+    final keys = favoritesProvider.favorites;
+    if (!listEquals(keys, _loadedKeys)) {
+      _loadedKeys = keys;
+      listFavoritesCities = _loadFavorites(keys);
+    }
+
     return Scaffold(
       body: Container(
         padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
@@ -66,7 +91,10 @@ class _FavoritesPageState extends State<FavoritesPage> {
             FutureBuilder(
               future: listFavoritesCities,
               builder: (context, snapshot) {
-                if (snapshot.connectionState == ConnectionState.waiting) {
+                // Só mostra o loading na primeira carga: ao remover um favorito
+                // a lista antiga continua na tela até a nova ficar pronta
+                if (snapshot.connectionState == ConnectionState.waiting &&
+                    !snapshot.hasData) {
                   return Center(
                     child: CircularProgressIndicator(color: Colors.blue),
                   );
@@ -80,7 +108,7 @@ class _FavoritesPageState extends State<FavoritesPage> {
                         Text('Erro ao carregar favoritos'),
                         SizedBox(height: 8),
                         ElevatedButton(
-                          onPressed: _load,
+                          onPressed: _reload,
                           child: Text('Tentar novamente'),
                         ),
                       ],
@@ -89,7 +117,7 @@ class _FavoritesPageState extends State<FavoritesPage> {
                 }
 
                 if (snapshot.hasData) {
-                  List<City> list = snapshot.requireData;
+                  List<MapEntry<String, City>> list = snapshot.requireData;
                   if (list.isEmpty) {
                     return Padding(
                       padding: EdgeInsets.symmetric(vertical: 32),
@@ -129,23 +157,26 @@ class _FavoritesPageState extends State<FavoritesPage> {
     );
   }
 
-  ListView buildListView(List<City> listFavoritesCities) {
+  ListView buildListView(List<MapEntry<String, City>> listFavoritesCities) {
     return ListView.builder(
       shrinkWrap: true,
       itemCount: listFavoritesCities.length,
       itemBuilder: (context, i) {
+        City city = listFavoritesCities[i].value;
+
         return _cidadeFavoritaCard(
-          cidade:
-              '${listFavoritesCities[i].name}, ${listFavoritesCities[i].state}',
-          clima: listFavoritesCities[i].condition,
-          temperatura: '${listFavoritesCities[i].degrees}°',
-          isLocalizacaoAtual: listFavoritesCities[i].isMyLocation,
+          favoriteKey: listFavoritesCities[i].key,
+          cidade: '${city.name}, ${city.state}',
+          clima: city.condition,
+          temperatura: '${city.degrees}°',
+          isLocalizacaoAtual: city.isMyLocation,
         );
       },
     );
   }
 
   Widget _cidadeFavoritaCard({
+    required String favoriteKey,
     required String cidade,
     required String clima,
     required String temperatura,
@@ -182,9 +213,25 @@ class _FavoritesPageState extends State<FavoritesPage> {
               ],
             ],
           ),
-          Text(
-            temperatura,
-            style: GoogleFonts.inter(fontSize: 28, fontWeight: FontWeight.bold),
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                temperatura,
+                style: GoogleFonts.inter(
+                  fontSize: 28,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              IconButton(
+                icon: Icon(Icons.star, color: Colors.amber),
+                tooltip: 'Remover dos favoritos',
+                onPressed: () {
+                  // A lista some daqui sozinha: o Provider avisa a tela
+                  context.read<FavoritesProvider>().removeFavorite(favoriteKey);
+                },
+              ),
+            ],
           ),
         ],
       ),

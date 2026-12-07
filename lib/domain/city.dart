@@ -14,6 +14,8 @@ class City {
   late double pressure;
   late double visibility;
   late bool isMyLocation;
+  late double latitude;
+  late double longitude;
 
   City({
     required this.name,
@@ -31,7 +33,13 @@ class City {
     required this.pressure,
     required this.visibility,
     required this.isMyLocation,
+    this.latitude = 0,
+    this.longitude = 0,
   });
+
+  // Só dá para mostrar no mapa se a cidade veio com coordenadas
+  // (cidades lidas do SQLite não têm latitude/longitude)
+  bool get hasCoordinates => latitude != 0 || longitude != 0;
 
   String get uvTexto {
     if (uv >= 11) return 'Extremo';
@@ -58,5 +66,7 @@ class City {
     pressure = (json['pressure'] as num).toDouble();
     visibility = (json['visibility'] as num).toDouble();
     isMyLocation = (json['isMyLocation'] as int) != 0;
+    latitude = (json['latitude'] as num?)?.toDouble() ?? 0;
+    longitude = (json['longitude'] as num?)?.toDouble() ?? 0;
   }
 }

@@ -1,4 +1,5 @@
 import 'package:albedo/domain/city.dart';
+import 'package:albedo/screens/citymap_page.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:albedo/widget/info_card_citydetails.dart';
@@ -17,7 +18,8 @@ class _CityDetailsPageState extends State<CityDetailsPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       body: SafeArea(
-        child: Padding(
+        // SingleChildScrollView: com o botão novo o conteúdo pode passar da tela
+        child: SingleChildScrollView(
           padding: EdgeInsets.all(20),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -113,6 +115,7 @@ class _CityDetailsPageState extends State<CityDetailsPage> {
               GridView.count(
                 crossAxisCount: 2,
                 shrinkWrap: true,
+                physics: NeverScrollableScrollPhysics(),
                 crossAxisSpacing: 12,
                 mainAxisSpacing: 12,
                 childAspectRatio: 2,
@@ -140,6 +143,25 @@ class _CityDetailsPageState extends State<CityDetailsPage> {
                   ),
                 ],
               ),
+
+              if (widget.city.hasCoordinates) ...[
+                SizedBox(height: 20),
+                SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton.icon(
+                    onPressed: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => CityMapPage(city: widget.city),
+                        ),
+                      );
+                    },
+                    icon: Icon(Icons.map_outlined),
+                    label: Text('Ver no mapa', style: GoogleFonts.inter()),
+                  ),
+                ),
+              ],
             ],
           ),
         ),

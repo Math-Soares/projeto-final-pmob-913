@@ -3,7 +3,7 @@ import 'package:dio/dio.dart';
 
 class CitiesApi {
   final dio = Dio();
-  String baseUrl = 'https://my-json-server.typicode.com/Math-Soares/fake_api';
+  String baseUrl = 'https://fake-db-pi.vercel.app/dbfake/@umo4Ra3KdW97/Math-Soares/fake_api';
 
   Future<List<CitySummary>> listCities() async {
     try {
