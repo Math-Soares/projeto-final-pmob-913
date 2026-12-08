@@ -6,18 +6,13 @@ import 'package:albedo/widget/build_card_config.dart';
 import 'package:albedo/widget/build_list_tile_config.dart';
 import 'package:albedo/widget/build_segment_config.dart';
 import 'package:albedo/widget/section_title_config.dart';
+import 'package:provider/provider.dart';
+import 'package:albedo/provider/settings_provider.dart';
 
 import 'login_page.dart';
 
 class ConfigPage extends StatefulWidget {
-  final bool isDark;
-  final ValueChanged<bool> onThemeChanged;
-
-  const ConfigPage({
-    super.key,
-    required this.isDark,
-    required this.onThemeChanged,
-  });
+  const ConfigPage({super.key});
 
   @override
   State<ConfigPage> createState() => _ConfigPageState();
@@ -27,9 +22,7 @@ class _ConfigPageState extends State<ConfigPage> {
   SharedPrefs prefs = SharedPrefs();
   bool alertas = false;
   bool previsao = false;
-  //bool gps = false;
 
-  String temperatura = '°C';
   String horario = '24h';
 
   bool _loadingLoc = false;
@@ -97,6 +90,8 @@ class _ConfigPageState extends State<ConfigPage> {
 
   @override
   Widget build(BuildContext context) {
+    final settings = context.watch<SettingsProvider>();
+
     return SafeArea(
       child: ListView(
         padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
@@ -106,15 +101,15 @@ class _ConfigPageState extends State<ConfigPage> {
             style: GoogleFonts.inter(fontSize: 28, fontWeight: FontWeight.w700),
           ),
 
-          SectionTitleConfig(text: 'TEMPERATURA'),
+                    SectionTitleConfig(text: 'TEMPERATURA'),
 
           BuildCardConfig(
             child: BuildSegmentConfig(
-              isDark: widget.isDark,
+              isDark: settings.isDark,
               leftLabel: '°C',
               rightLabel: '°F',
-              selected: temperatura,
-              onChanged: (v) => setState(() => temperatura = v),
+              selected: settings.unidade,
+              onChanged: settings.setUnidade,
             ),
           ),
 
@@ -122,7 +117,7 @@ class _ConfigPageState extends State<ConfigPage> {
 
           BuildCardConfig(
             child: BuildSegmentConfig(
-              isDark: widget.isDark,
+              isDark: settings.isDark,
               leftLabel: '24h',
               rightLabel: '12h',
               selected: horario,
@@ -135,9 +130,9 @@ class _ConfigPageState extends State<ConfigPage> {
           BuildCardConfig(
             child: BuildListTileConfig(
               title: 'Tema escuro',
-              subtitle: widget.isDark ? 'Ativado' : 'Desativado',
-              value: widget.isDark,
-              onChanged: widget.onThemeChanged,
+              subtitle: settings.isDark ? 'Ativado' : 'Desativado',
+              value: settings.isDark,
+              onChanged: settings.setDark,
             ),
           ),
 

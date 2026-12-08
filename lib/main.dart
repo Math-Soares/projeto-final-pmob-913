@@ -8,8 +8,16 @@ void main() {
     MultiProvider(
       providers: [
         ChangeNotifierProvider(create: (_) => FavoritesProvider()..load()),
+        ChangeNotifierProvider(create: (_) => SettingsProvider()..load()),
       ],
-      child: MaterialApp(home: SplashPage()),
+      child: Consumer<SettingsProvider>(
+        builder: (context, settings, _) => MaterialApp(
+          theme: ThemeData.light(),
+          darkTheme: ThemeData.dark(),
+          themeMode: settings.isDark ? ThemeMode.dark : ThemeMode.light,
+          home: SplashPage(),
+        ),
+      ),
     ),
   );
 }

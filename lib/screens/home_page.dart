@@ -3,6 +3,8 @@ import 'package:albedo/db/shared_prefs.dart';
 import 'package:albedo/domain/city.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:provider/provider.dart';
+import 'package:albedo/provider/settings_provider.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -72,6 +74,8 @@ class _HomePageState extends State<HomePage> {
   }
 
   Widget buildListView(City cidade) {
+    final settings = context.watch<SettingsProvider>();
+
     return ListView(
       children: [
         Center(
@@ -98,7 +102,7 @@ class _HomePageState extends State<HomePage> {
 
         Center(
           child: Text(
-            '${cidade.degrees}°',
+            settings.formatar(cidade.degrees),
             style: GoogleFonts.inter(fontSize: 60),
           ),
         ),
